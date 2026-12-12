@@ -27,3 +27,4 @@ pnpm-debug.log*
 _old/
 .playwright-mcp/
 .shotty/
+whoami.md
