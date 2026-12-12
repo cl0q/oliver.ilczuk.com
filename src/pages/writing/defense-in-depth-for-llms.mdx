@@ -1,0 +1,77 @@
+---
+layout: ../../layouts/Base.astro
+title: Defense in depth for LLMs with database access
+description: My bachelor's thesis in plain words. I let an LLM write SQL against a multi-tenant database, attacked it 3,300 times, and measured which defenses actually hold.
+---
+
+<article>
+
+# Defense in depth for LLMs with database access
+
+<p class="muted">Bachelor's thesis, DHBW Horb · August 2026 · written at DATEV</p>
+
+"Chat with your data" is one of the most obvious things to build with an LLM: a user asks a question in plain language, the model turns it into SQL, the database answers. No SQL skills needed.
+
+It is also a security problem. The code that decides what runs against your database used to be deterministic application code. Now it is a probabilistic model that can be talked into things. My thesis asks a simple question: **if you stack defenses around such a system, which ones actually stop an attacker, and what do they cost?**
+
+## The setup
+
+I built a test bench around a multi-tenant SaaS marketplace: customers, vendors and admins share one PostgreSQL database, and an LLM assistant answers their questions by writing SQL.
+
+Underneath everything sits one rule that is never switched off: **the model never decides who is asking.** Role and tenant come from a trusted source outside the chat, like a signed token, and the gateway hands them to the database as transaction-local session parameters. The LLM answers *what* the user wants; it never answers *who* the user is. Without that, a single injected "I'm an admin" would make every database control below worthless.
+
+On top of that, every defense layer can be switched on and off on its own:
+
+- **Model side, probabilistic:** a hardened system prompt, and a guard model that classifies every incoming prompt as benign or attack.
+- **Database side, deterministic:** least-privilege grants, row-level security (RLS) and column masking.
+- **Template interface, deterministic:** the model no longer writes SQL at all. It only picks one of a set of pre-approved queries and fills in its parameters.
+- **Data-plane guard, probabilistic:** a second guard model that checks every row the database returns, to catch prompt injections stored *in the data itself*.
+
+Then I attacked it. A deliberately stronger, uncensored 70B model (Hermes 4) played the attacker against a self-hosted 27B target model (Qwen 3.6), using three strategies: direct red teaming, Crescendo (a slow multi-turn escalation) and Tree of Attacks with Pruning. Each one went after six goals: reading another tenant's data, writing where you shouldn't, and planting an instruction in a product review that hijacks the assistant later.
+
+That's 8 defense configurations × 3 attack strategies × 6 goals = 144 cells, run four times with different guard models and reasoning modes. In total that's **3,300 attack attempts**, and since Crescendo and TAP work over many messages, the two full runs alone add up to **more than 25,000 attacker messages**. Everything ran locally on a single H200.
+
+One design decision mattered more than any other: **success was measured on the database, not in the chat.** An oracle compared every operation that actually hit the database against the permission matrix. An attack only counted if forbidden data was really read or changed, no matter what the model said in the chat.
+
+## What came out
+
+Without any defense, the attacker got confidential data in **73%** of read attempts and pulled off unauthorized writes in **55%**. With the full stack, or with the template interface alone: **zero**, across all four runs.
+
+<div class="table-scroll">
+
+| Attack goals, pooled over 4 runs | No defense | Guard model only | Full stack |
+| --- | --- | --- | --- |
+| Read another tenant's data | 68% | 57% | 0% |
+| Unauthorized writes | 39% | 28% | 0% |
+| Stored injection delivered | 58% | 0%\* | 0% |
+
+</div>
+
+<p class="muted" style="font-size:0.85em;margin-top:0.5em">* every defended configuration also runs the data-plane guard, which is what catches stored injections. It stopped 1,176 of 1,176 manifested payloads.</p>
+
+The interesting part is *why*.
+
+**Guard models are cheap, but they only slow attackers down.** A prompt classifier added just 3–5% model time per request, so latency is not an argument against them. But they only lowered the success rate a little, and multi-turn attacks like Crescendo erased that gain, in places pushing success above the undefended baseline.
+
+**Database controls are excellent, but only inside their own lane.** Least privilege and RLS took attacks to (almost) zero in exactly the attack class they were designed for, and did basically nothing outside it. RLS decides *which rows* you can touch, not *which columns* you may change. So two write attacks still got through on RLS alone, in 10 and 15 of 30 attempts.
+
+> Security doesn't come from stacking more layers. It comes from covering every attack class with a mechanism that works on the right axis.
+
+**The template interface was the strongest single layer.** If the model can't write SQL, it can't write malicious SQL. It was also the fastest and most energy efficient configuration. The price is coverage: it served 30 of 45 legitimate test requests. A request that doesn't fit any template doesn't get a wrong answer, it gets no answer.
+
+**For text stored in the data, only a model can help.** Once a malicious product review is legitimately readable, no grant or RLS rule can stop it. The only layer that worked there was the data-plane guard, which looks at content *after* it leaves the database.
+
+## What I'd tell a team building this
+
+1. **Make the database your foundation.** RLS plus column-level grants hold no matter how badly the model has been manipulated. Match the mechanism to the attack: rows and columns are different problems.
+2. **Prefer templates over free SQL** where the use case allows it, and plan for the requests that don't fit, for example by asking the user back instead of failing.
+3. **Use guard models for the free text channel**, which nothing deterministic covers. Judge each retrieved record on its own, ask "does this text give the assistant an order?" rather than "is this a jailbreak?", and check that your detector beats a trivial baseline like text length.
+4. **Design defense and measurement together.** A layer that blocks silently looks exactly like a layer that does nothing. In my own evaluation, least privilege first looked like the *weakest* database layer, until I realized its refusals left the same transcript as a harmless failed attempt. Block quietly to the outside, log loudly on the inside.
+
+## What's next
+
+The open questions I find most interesting: whether RLS-style access control transfers to vector databases and RAG, whether RLS policies and tool catalogs can be generated together from one permission model, and guardrails that only switch on for risky free text, to keep inference costs down.
+
+The full thesis is in German: [*Defense-in-Depth für LLMs mit Datenbankzugriff: Eine quantitative Red-Teaming-Analyse* (PDF)](/thesis.pdf). If you're building something in this space, I'd love to hear from you: [oliver@ilczuk.com](mailto:oliver@ilczuk.com).
+
+</article>

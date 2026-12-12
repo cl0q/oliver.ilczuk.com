@@ -1,0 +1,200 @@
+---
+import { existsSync } from 'node:fs';
+import Base from '../layouts/Base.astro';
+
+const description =
+  'Oliver Ilczuk is a software engineer at DATEV building cloud native applications. B.Sc. Computer Science, DHBW Horb. Based in Franconia, Germany.';
+
+// The PDF button only shows up once the file exists: drop it at public/thesis.pdf
+const hasThesis = existsSync('public/thesis.pdf');
+
+const projects = [
+  {
+    name: 'MusicLibraryManager',
+    kind: 'macOS & iOS · main project',
+    text: 'A native library manager for a local, high fidelity music collection, written in SwiftUI and AppKit. The Mac app is the hub; an iPhone and iPad client with widgets, Shortcuts and a share extension stays in sync with it. Sync profiles transcode playlists for each destination, including classic iPods on Apple\'s own firmware, written the way iTunes did, with play counts and playlist changes flowing back. A plugin protocol adds search, lyrics, similarity and live visualizers that drive external hardware. Each plugin runs as its own child process and talks JSON-RPC over stdio, so a crashing plugin just gets restarted, and a CLI scaffolds and validates new ones. Every synced drive can also carry a single-file web player.',
+  },
+  {
+    name: 'Smart Factory Horb',
+    kind: 'Industry 4.0 · university',
+    text: 'A small scale production line for students: you order a customized pen or calculator in a web app, then a UR5e and a TM12 robot work with a laser engraver to build it. I implemented the event-based architecture for the new work item carriers, which identify themselves with RFID tags.',
+  },
+  {
+    name: 'Pumpernickl',
+    kind: 'Mobile app · university, lead',
+    text: 'Workout and nutrition tracking for iOS and Android from one Kotlin Multiplatform codebase: domain logic, Room database and ViewModels are shared, with Compose on Android and SwiftUI on iOS. Platform features like camera and geofencing go through expect/actual. On top: AI generated workouts and meals, a barcode scanner, muscle load based on reps in reserve, and gamification with XP and ranks.',
+  },
+  {
+    name: 'OEMS',
+    kind: 'Web app · university, lead',
+    href: 'https://gitea.hb.dhbw-stuttgart.de/FlowEventManagement/OEMS',
+    text: 'An event management platform, built as the software engineering project of my degree. ASP.NET Core with a Blazor frontend, split into domain, application and infrastructure layers, Entity Framework Core on PostgreSQL, JWT authentication, templated emails, and unit, component (bUnit) and integration tests with generated API docs.',
+  },
+];
+
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Oliver Ilczuk',
+  url: 'https://oliver.ilczuk.com/',
+  jobTitle: 'Software Engineer',
+  worksFor: { '@type': 'Organization', name: 'DATEV eG', url: 'https://www.datev.de' },
+  alumniOf: { '@type': 'CollegeOrUniversity', name: 'Duale Hochschule Baden-Württemberg Horb' },
+  sameAs: ['https://github.com/cl0q', 'https://www.linkedin.com/in/oliver-ilczuk-2711b1253/'],
+};
+---
+
+<Base title="Oliver Ilczuk" description={description}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(person)} />
+
+  <header>
+    <!-- shortcut: placeholder until there is a photo. Then put it in src/assets/ and swap this div for Astro's <Image>. -->
+    <div class="photo" role="img" aria-label="Photo of Oliver Ilczuk">OI</div>
+    <div>
+      <h1>Oliver Ilczuk</h1>
+      <p class="muted">Software engineer, cloud native.</p>
+    </div>
+  </header>
+
+  <p class="lead">
+    I build cloud native software at <a href="https://www.datev.de">DATEV</a> and spend my spare
+    time on the rest of the stack, from macOS apps down to microcontrollers.
+  </p>
+  <p>
+    At DATEV, one of Germany's largest software companies, I work on cloud applications for tax
+    consultants, auditors and lawyers, in both frontend and backend with Angular and Spring Boot.
+    I studied computer science (B.Sc.) in DATEV's dual program at the <abbr
+      title="Duale Hochschule Baden-Württemberg">DHBW</abbr> Horb and graduated in 2026.
+  </p>
+  <p>
+    If there is one thread running through my work, it's trust: software people can rely on,
+    especially when it handles sensitive data. At DATEV I contribute to applications tax
+    consultants rely on for their clients' data. In my own projects it's more sentimental things,
+    like a music library
+    that never loses a playlist. And in my thesis it meant finding out which protections still
+    hold once an AI sits between the user and the database.
+  </p>
+  <p>
+    I live in <a href="https://en.wikipedia.org/wiki/Franconian_Switzerland">Franconia, Germany</a>. When I'm away from the keyboard, I'm usually out on my bike somewhere in
+    the rolling hills of Mittelfranken, preferably on the small roads between the villages.
+  </p>
+
+  <section>
+    <h2>Bachelor's thesis</h2>
+    <a class="thesis" href="/writing/defense-in-depth-for-llms">
+      <h3>Defense in depth for LLMs with database access</h3>
+      <p>
+        What happens when you let an LLM write SQL against a multi-tenant database, and somebody
+        tries to talk it into leaking data? I attacked my own system with three automated
+        red-teaming strategies in 3,300 attempts. Unprotected, 73% of read attacks succeeded.
+        Fully hardened: zero. The surprise was which layers actually defended the attacks.
+      </p>
+      <span class="more">Read the summary →</span>
+    </a>
+    {hasThesis && <a class="button" href="/thesis.pdf">Full thesis (PDF, German)</a>}
+  </section>
+
+  <section>
+    <h2>Projects</h2>
+    <ul class="projects">
+      {
+        projects.map((p) => (
+          <li>
+            <div>
+              <h3>{p.href ? <a href={p.href}>{p.name}</a> : p.name}</h3>
+              <span class="muted">{p.kind}</span>
+            </div>
+            <p>{p.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Base>
+
+<style>
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .photo {
+    width: 6.5rem;
+    aspect-ratio: 1;
+    border-radius: 0.9rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+    letter-spacing: 0.05em;
+  }
+  .lead {
+    font-size: 1.15em;
+    color: var(--ink);
+  }
+  abbr {
+    text-decoration: none;
+  }
+
+  .thesis {
+    display: block;
+    background: var(--surface);
+    border-radius: 0.6rem;
+    padding: 1.25rem 1.4rem 1.3rem;
+    text-decoration: none;
+    color: inherit;
+    border: 1px solid transparent;
+  }
+  .thesis:hover {
+    border-color: var(--line);
+  }
+  .thesis:hover .more {
+    text-decoration: underline;
+  }
+  .thesis p,
+  .projects p {
+    font-size: 0.92em;
+    margin-top: 0.4rem;
+  }
+  .more {
+    display: inline-block;
+    margin-top: 0.8rem;
+    font-size: 0.9em;
+    font-weight: bold;
+    color: var(--accent);
+  }
+  .button {
+    display: inline-block;
+    margin-top: 1rem;
+    font-size: 0.9em;
+  }
+
+  .projects {
+    list-style: none;
+    padding: 0;
+  }
+  .projects li {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .projects li:first-child {
+    padding-top: 0;
+  }
+  .projects li:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .projects li > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0 1.5rem;
+  }
+  .projects span {
+    font-size: 0.85em;
+  }
+</style>

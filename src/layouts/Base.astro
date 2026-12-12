@@ -1,0 +1,185 @@
+---
+// Used by .astro pages (props) and .mdx posts (frontmatter via `layout:`)
+const { title, description } = Astro.props.frontmatter ?? Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const isHome = Astro.url.pathname === '/';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{isHome ? title : `${title} · Oliver Ilczuk`}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content={isHome ? 'profile' : 'article'} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <slot name="head" />
+  </head>
+  <body>
+    <main>
+      {!isHome && <a class="back muted" href="/">← Oliver Ilczuk</a>}
+      <slot />
+      <footer class="muted">
+        <p class="links">
+          <a href="mailto:oliver@ilczuk.com">oliver@ilczuk.com</a>
+          <a href="https://github.com/cl0q" rel="me">GitHub</a>
+          <a href="https://www.linkedin.com/in/oliver-ilczuk-2711b1253/" rel="me">LinkedIn</a>
+        </p>
+      </footer>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --bg: #fff;
+    --ink: #15171a;
+    --text: #2b2f36;
+    --muted: #666c76;
+    --line: #e4e6ea;
+    --surface: #f4f5f6;
+    --accent: #17694a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141517;
+      --ink: #f1f2f3;
+      --text: #d5d8dc;
+      --muted: #9aa0a8;
+      --line: #2a2d31;
+      --surface: #1d1f22;
+      --accent: #5cc79b;
+    }
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    /* shortcut: system serifs, so nothing to download. Windows and Android show a different serif than Apple devices; self-host one woff2 if that ever bothers you. */
+    font-family: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
+    font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+    line-height: 1.6;
+  }
+  main {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: clamp(2.5rem, 8vw, 5rem) 1.25rem 4rem;
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--ink);
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: 1.75em;
+    letter-spacing: -0.01em;
+  }
+  h2 {
+    font-size: 1em;
+    margin: 3.5rem 0 1rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--line);
+  }
+  h3 {
+    font-size: 1em;
+  }
+  p + p,
+  p + ul,
+  ul + p,
+  table + p {
+    margin-top: 0.9em;
+  }
+  a {
+    color: var(--ink);
+    text-decoration-color: var(--muted);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    font-size: 0.9em;
+  }
+  .back {
+    display: inline-block;
+    margin-bottom: 2.5rem;
+    font-size: 0.9em;
+    text-decoration: none;
+  }
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  /* long-form posts */
+  article h1 + .muted {
+    margin-top: 0.5rem;
+    font-size: 0.9em;
+  }
+  article h2 {
+    border-top: 0;
+    padding-top: 0;
+    margin-top: 2.5rem;
+    font-size: 1.15em;
+  }
+  article ul {
+    padding-left: 1.2em;
+  }
+  article li + li {
+    margin-top: 0.35em;
+  }
+  article table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1.2em;
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
+  }
+  article th,
+  article td {
+    text-align: left;
+    padding: 0.4em 0.5em;
+    border-bottom: 1px solid var(--line);
+  }
+  article th:not(:first-child),
+  article td:not(:first-child) {
+    text-align: right;
+  }
+  article blockquote {
+    margin: 1.5em 0;
+    padding: 0.9rem 1.2rem;
+    background: var(--surface);
+    border-left: 3px solid var(--accent);
+    border-radius: 0.3rem;
+    color: var(--ink);
+  }
+  .table-scroll {
+    overflow-x: auto;
+  }
+</style>
